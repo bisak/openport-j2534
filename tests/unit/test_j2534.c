@@ -1346,7 +1346,19 @@ static void device_loss_is_reported(void)
      * moment counts as a lost cable too. */
     dev = open_device();
     mock_fail_reads(1000000, OP_ERR_IO);
-    sleep_us(900000);
+    /* The reader needs 50 consecutive failures. A fixed sleep races
+     * scheduler timer coalescing on macOS VMs. ReadVersion has no transport
+     * I/O and reports the same device-loss state. Bound the wait so a
+     * broken reader still fails the original Ioctl assertion below. */
+    {
+        char fw[80], dll[80], api[80];
+        gettimeofday(&t0, NULL);
+        while (PassThruReadVersion(dev, fw, dll, api) == STATUS_NOERROR) {
+            gettimeofday(&t1, NULL);
+            if (ms_between(&t0, &t1) >= 3000) break;
+            sleep_us(20000);
+        }
+    }
     CHECK_EQ(PassThruIoctl(dev, READ_VBATT, NULL, &v), ERR_DEVICE_NOT_CONNECTED,
              "persistent read errors mean the cable is gone");
     PassThruClose(dev);
