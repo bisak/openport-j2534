@@ -499,8 +499,10 @@ This driver applies the same rule. It delivers the bench echo of
 `68 6A F1 01 00` as an indication with `RxStatus` 2, then the five bytes with
 `RxStatus` 1 **[V]**.
 
-All those sessions connected with `ISO9141_NO_CHECKSUM`. How the cable handles
-the checksum byte with the flag clear is unobserved.
+All those sessions connected with `ISO9141_NO_CHECKSUM`. Checksums for sent messages are 
+calculated and appended properly. However when receiving, checksums are being quietly
+stripped with no validation. Receiving an invalid checksum won't discard a message,
+`rx_status` will stay at `0` and no error will be raised.
 
 The echo, measured on the bench with nothing on pin 7 (2026-09-24):
 

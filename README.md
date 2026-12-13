@@ -137,7 +137,7 @@ programming voltage, and every difference from Tactrix's driver.
 |---|---|
 | ISO 15765 (diagnostics over CAN) | Works. Tested on vehicles and against a live ECU. |
 | Raw CAN | Works. |
-| ISO 9141 and ISO 14230 (K-line) | Implemented. No K-line ECU has answered in testing yet. |
+| ISO 9141 and ISO 14230 (K-line) | Works. Tested on vehicles and against a live ECU |
 | L-line and the 2.5 mm jack | Open and configure. No data seen yet. |
 | J1850 and SCI | The cable does not support them. |
 

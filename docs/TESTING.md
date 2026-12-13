@@ -187,10 +187,7 @@ Another program can hold the cable's serial device. While UltiMaker Cura ran,
 ## Not yet tested
 
 - The `usbser.sys` path with the current Windows transport.
-- An application other than the test programs, on Windows.
 - Any Windows version but 10.
-- K-line frames received from an ECU ([PROTOCOL.md §7.9](PROTOCOL.md)). The
-  cable's own K-line echoes are tested.
 - What the simulator marks as `MODELLED`.
 
 ## The bug every layer missed
