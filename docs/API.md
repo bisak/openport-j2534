@@ -150,13 +150,12 @@ returns `ERR_FAILED` ([PROTOCOL.md §7.9](PROTOCOL.md)).
 
 ## Known gaps
 
-- No K-line ECU has answered in tests so far, so K-line, including
-  `FIVE_BAUD_INIT` and `FAST_INIT`, is unconfirmed on a vehicle. The frame
-  layout comes from other implementations ([PROTOCOL.md §7.9](PROTOCOL.md)).
-- Every known K-line use of this cable, Tactrix's own logger sample included,
-  connects with `ISO9141_NO_CHECKSUM` and computes checksums in the
-  application. Do the same, because the cable's own checksum handling is
-  unobserved.
+- When offloading ISO9141 to the adapter, checksums for sent messages are 
+  calculated and appended properly. However when receiving, checksums are being quietly
+  stripped with no validation. Receiving an invalid checksum won't discard a message,
+  `rx_status` will stay at `0` and no error will be raised. It's recommended to 
+  connect with `ISO9141_NO_CHECKSUM` and compute checksums in the
+  application.
 - The L-line and jack channels open as Tactrix's driver opens them, but no
   device on them has been seen to send data. The driver assumes their frames
   have the K-line layout.
