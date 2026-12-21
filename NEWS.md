@@ -1,5 +1,11 @@
 # Release notes
 
+## Unreleased
+
+- K-line confirmed on a vehicle: ISO 9141-2 five-baud init, OBD-II Modes 01 and 03 on a 2005 Hyundai Atos Prime 1.1 (engine ECU and a second module answering), through a counterfeit OpenPort 2.0 with firmware 1.17.4877. The received frame layout the driver implements, the numbered `arw` reply, and the checksum handling (stripped on receive without `ISO9141_NO_CHECKSUM`, delivered with it) are now measured (docs/PROTOCOL.md §7.9).
+- `tools/car/car_capture.py` decodes K-line frames with the measured layout instead of the CAN one, which showed the first four data bytes as a timestamp.
+- README: a cable that takes commands and never answers on Linux was put to sleep by USB autosuspend (TLP); its firmware does not resume. Exclude it and replug.
+
 ## 0.5.0 (2026-11-13)
 
 New

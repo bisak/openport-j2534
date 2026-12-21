@@ -137,7 +137,8 @@ programming voltage, and every difference from Tactrix's driver.
 |---|---|
 | ISO 15765 (diagnostics over CAN) | Works. Tested on vehicles and against a live ECU. |
 | Raw CAN | Works. |
-| ISO 9141 and ISO 14230 (K-line) | Implemented. No K-line ECU has answered in testing yet. |
+| ISO 9141 (K-line) | Works. Five-baud init and OBD-II Modes 01 and 03 tested on a vehicle (ISO 9141-2). |
+| ISO 14230 / KWP2000 (K-line) | Implemented. No KWP2000 ECU has answered a fast init in testing yet. |
 | L-line and the 2.5 mm jack | Open and configure. No data seen yet. |
 | J1850 and SCI | The cable does not support them. |
 
@@ -157,6 +158,7 @@ from the cable, run your tool with `OPENPORT_LOG=- OPENPORT_LOG_HEX=1`.
 | On Windows, `PassThruOpen` returns 8, "its driver gives no access" | The cable has a driver that is neither Tactrix's nor the Windows USB serial driver, such as one installed with Zadig. Remove that driver in Device Manager. |
 | Every transmit returns 9 (`ERR_TIMEOUT`) | No node on the bus acknowledged the frame. The ECU is not connected or the ignition is off. |
 | An ECU ignores ISO 15765 requests | Set the `ISO15765_FRAME_PAD` TxFlag. Many ECUs ignore unpadded frames. |
+| `PassThruOpen` returns 7, "not answering the protocol", and the log shows commands sent but nothing read back | On Linux, USB autosuspend (TLP, `powertop --auto-tune`) put the cable to sleep, and its firmware does not wake up from it. Exclude it (TLP: `USB_DENYLIST="0403:cc4d"` in `/etc/tlp.d/`), then replug the cable: a USB reset does not revive it. |
 | A call hangs | Every transfer has a time limit, so a hang is a bug. Report it with the log. |
 
 Do not run your tool with `sudo` to get around an error.

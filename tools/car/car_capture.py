@@ -319,11 +319,16 @@ def parse_frames(buf):
                 and 0x30 <= buf[i + 2] <= 0x39):
             ln = buf[i + 3]
             body = buf[i + 4:i + 4 + ln]
-            # The uniform split (status, timestamp, data) is the CAN layout.
-            # K-line frames are believed to differ (PROTOCOL.md section 7), so
-            # the raw body is always kept alongside the interpretation and the
-            # analyser decides which layout the recording supports.
-            if len(body) >= 5:
+            # CAN (channels 5, 6): status, timestamp, data. K-line and the
+            # other channels: a START/END frame is status + timestamp, any
+            # other frame is status + data (PROTOCOL.md 7.9, measured on a
+            # 2005 Hyundai Atos Prime, 2026-12-17). The raw body is kept as well,
+            # so the analyser can still test either layout.
+            can = buf[i + 2] in b"56"
+            marker = len(body) == 5 and body[0] & 0xC0
+            if len(body) >= 1 and not can and not marker:
+                out.append(("FRAME", chr(buf[i + 2]), ln, body[0], 0, body[1:], body[1:]))
+            elif len(body) >= 5:
                 sts = body[0]
                 ts = struct.unpack(">I", body[1:5])[0]
                 out.append(("FRAME", chr(buf[i + 2]), ln, sts, ts, body[5:], body[1:]))

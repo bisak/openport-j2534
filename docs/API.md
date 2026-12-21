@@ -44,7 +44,7 @@ J2534-1 version 04.04, the revision that Tactrix's own driver reports.
 |---|---|
 | `GET_CONFIG`, `SET_CONFIG` | Passed to the cable, which supports a different set per protocol. See [Configuration parameters](#configuration-parameters). The driver processes the whole list and returns the last parameter's status, as Tactrix's driver does. |
 | `READ_VBATT` | Battery voltage on OBD pin 16, in millivolts. |
-| `FIVE_BAUD_INIT`, `FAST_INIT` | Sent the way Tactrix's driver sends them. `FIVE_BAUD_INIT` needs an output array for the key bytes. |
+| `FIVE_BAUD_INIT`, `FAST_INIT` | Sent the way Tactrix's driver sends them. `FIVE_BAUD_INIT` needs an output array for the key bytes. `FIVE_BAUD_INIT` confirmed on an ISO 9141-2 vehicle (key bytes `08 08`); `FAST_INIT` not yet confirmed against a KWP2000 ECU. |
 | `CLEAR_TX_BUFFER` | Does nothing, as in Tactrix's driver. A transmit is already on the wire when `PassThruWriteMsgs` returns. |
 | `CLEAR_RX_BUFFER` | Empties the channel's receive queue. |
 | `CLEAR_PERIODIC_MSGS`, `CLEAR_MSG_FILTERS` | One command each to the cable, as Tactrix's driver sends. |
@@ -150,13 +150,15 @@ returns `ERR_FAILED` ([PROTOCOL.md §7.9](PROTOCOL.md)).
 
 ## Known gaps
 
-- No K-line ECU has answered in tests so far, so K-line, including
-  `FIVE_BAUD_INIT` and `FAST_INIT`, is unconfirmed on a vehicle. The frame
-  layout comes from other implementations ([PROTOCOL.md §7.9](PROTOCOL.md)).
+- ISO 9141-2 works on a vehicle (five-baud init, Modes 01 and 03, 2005 Hyundai
+  Atos Prime 1.1, through a counterfeit OpenPort 2.0), with the frame layout
+  from [PROTOCOL.md §7.9](PROTOCOL.md). ISO 14230 /
+  KWP2000 and `FAST_INIT` have not met an ECU yet.
 - Every known K-line use of this cable, Tactrix's own logger sample included,
   connects with `ISO9141_NO_CHECKSUM` and computes checksums in the
-  application. Do the same, because the cable's own checksum handling is
-  unobserved.
+  application. Do the same: the checksum byte then arrives as the last data
+  byte. Without the flag the cable appends the checksum on transmit and strips
+  it on receive, but whether it rejects a bad one is unobserved.
 - The L-line and jack channels open as Tactrix's driver opens them, but no
   device on them has been seen to send data. The driver assumes their frames
   have the K-line layout.

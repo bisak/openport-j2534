@@ -211,8 +211,9 @@ static void parse_ascii(const char *body, size_t n, op_reply *out)
  * Tactrix's own DLL — puts the timestamp only on the START, END and transmit
  * indication frames, whose body is then the timestamp and nothing else. A
  * uniform rule here would have eaten the first four bytes of every K-line
- * message. Unconfirmed on this project's own hardware until a K-line vehicle
- * capture exists; `tools/car/car_capture.py --kline` records the raw bytes.
+ * message. Confirmed on a vehicle: ISO 9141-2 replies from a 2005 Hyundai
+ * Atos Prime arrive as START + timestamp, data with no timestamp, END + timestamp
+ * (PROTOCOL.md 7.9, 2026-12-17).
  */
 int op_frame_has_timestamp(unsigned channel, uint8_t status, size_t body_len)
 {
