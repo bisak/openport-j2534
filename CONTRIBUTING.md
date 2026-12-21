@@ -3,7 +3,8 @@
 ## What helps most
 
 **Data from a vehicle this driver has not seen**, above all one that answers on
-K-line. K-line is implemented but has never been confirmed on a car.
+KWP2000 (ISO 14230). ISO 9141-2 has been confirmed on a car; KWP2000 and fast
+init have not.
 `tools/car/car-session.sh` runs a read-only session and archives everything;
 [docs/CAR-SESSION.md](docs/CAR-SESSION.md) explains what it sends and why each
 request is safe. Attach the archive to an

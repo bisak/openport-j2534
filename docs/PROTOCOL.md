@@ -10,9 +10,16 @@ Measured on firmware 1.17.4877, on macOS 26.6 (Apple Silicon) with libusb
 come from a 2012 VW Caddy, a 2009 Audi 1.9 TDI and a production chassis ECU on
 a bench harness (§10).
 
+The K-line vehicle measurements (§3, §7.9) come from a Hyundai Atos Prime 1.1
+(1086 cm³, first registered 2005), on Linux, through a counterfeit OpenPort 2.0
+bought on AliExpress. It reports firmware 1.17.4877 like the genuine cable; whether it
+behaves the same in every detail is unknown.
+
+The markers below tag each section and claim:
+
 | Marker | Meaning |
 |---|---|
-| **[V]** | Verified on the cable above |
+| **[V]** | Verified on a cable named above |
 | **[P]** | Partly verified: the shape is confirmed, a detail is not |
 | **[U]** | Unverified: inferred, needs a bus to confirm |
 
@@ -146,6 +153,10 @@ ar<verb> <args>\r\n                                    ASCII reply
 
 ## 3. Replies and sequence numbers **[V]**
 
+A numbered `atw` gets a numbered `arw`; an unnumbered one ends in 0
+(Hyundai Atos Prime, 2026-12-17). This driver accepts an init reply with or without
+the number.
+
 | Reply | Meaning |
 |---|---|
 | `aro` | success, no value |
@@ -156,9 +167,12 @@ ar<verb> <args>\r\n                                    ASCII reply
 | `arf<ch> <filter_id>` | filter installed |
 | `arg<ch> <param> <value>` | a configuration value |
 | `arm<ch> <id>` | periodic message started |
-| `arw<ch> <b> <b> [<seq>]` | five-baud init result: the ECU's key bytes, in decimal **[P]** |
+| `arw<ch> <b> <b> [<seq>]` | five-baud init result: the ECU's key bytes, in decimal, then the echoed number **[V]** |
 | `ary<ch> <n> [<seq>]` + `n` raw bytes | fast init result: the ECU's response **[P]** |
 | `arp <service> <len> [<seq>]` + `len` bytes | application-service result (§4), read from Tactrix's DLL **[P]** |
+
+The `arw` form comes from a 2005 Hyundai Atos Prime (§7.9). A successful `ary`
+has not been seen yet.
 
 **Every reply echoes the number its command carried.** When a decimal number
 follows a command's arguments, the cable appends it to the reply. Measured
@@ -474,7 +488,10 @@ channel 5 is closed.
 On a raw CAN channel (5), every frame arrives with status `0x00`, our own and
 the ECU's alike (Caddy, 2026-09-13). One frame is one whole message.
 
-### 7.9 The K-line frame layout **[P]**: echoes measured, received frames not
+### 7.9 The K-line frame layout **[V]**
+
+Verified (**[V]**, see the markers at the top) twice: the cable's echoes on
+the bench, and frames received from ECUs on a vehicle.
 
 On channels 3 and 4 (and probably 7–9), frames are not laid out like CAN frames:
 
@@ -487,9 +504,9 @@ On channels 3 and 4 (and probably 7–9), frames are not laid out like CAN frame
 
 Two independent sources give this layout. The first is one code lineage, from
 `NikolaKozina/j2534` (2018) to `opta-j2534-rs` and `emdzej/j2534`. Its users
-got checksum-valid frames from Subaru, BMW and Honda ECUs by reading data from
-the byte after the status. No repository holds a capture of a received K-line
-frame.
+get checksum-valid frames from Subaru, BMW and Honda ECUs by reading data from
+the byte after the status. The Hyundai Atos Prime recording below shows
+received frames in this layout.
 
 The second source is Tactrix's DLL (read from its code) **[P]**. On channels 3,
 4, 7, 8 and 9, only a START or END frame whose body is exactly four bytes
@@ -527,6 +544,50 @@ att3 5 0 1000000 + 68 6a f1 01 00
 - A fast init waits for 300 ms of quiet on the line first (ISO 14230's W5)
   **[P]**. An `aty` sent about 250 ms after a transmit answered after 86–95 ms
   (the Audi, 2026-09-24).
+
+**Received frames, measured on a vehicle** (Hyundai Atos Prime 1.1, first
+registered 2005, ISO 9141-2, engine ECU 0x11 and a second module 0x18,
+counterfeit cable with firmware 1.17.4877, Linux, 2026-12-17). Five-baud init to 0x33, then Mode 01 PID 00 with the channel
+opened without `ISO9141_NO_CHECKSUM`:
+
+```
+ato3 0 10400 0 / atf3 1 0 1 + 00 00
+atw3 51                          -> arw3 8 8 0          key bytes 08 08, 2.22 s
+att3 5 0 1000000 1 + 68 6a f1 01 00
+  aro 1
+  ar3 05 80 2d 9f cf 7d            START, timestamp
+  ar3 0a 00 48 6b 11 41 00 be 3e b8 11   data, no timestamp, no checksum
+  ar3 05 40 2d a0 44 cb            END, timestamp 30 ms later
+  ar3 05 80 2d a0 9e eb            second ECU: START
+  ar3 0a 00 48 6b 18 41 00 80 00 00 00
+  ar3 05 40 2d a1 37 01            END
+```
+
+- A data frame (`0x00`) is the K-line bytes from the first header byte on,
+  with no timestamp; START and END carry the timestamp and nothing else. Each
+  ECU message is one START / data / END triple. This is the layout above and
+  what `op_frame_has_timestamp()` implements; `analyse_capture.py` returns
+  ASYMMETRIC for this recording.
+- **Without `ISO9141_NO_CHECKSUM` the cable strips the received checksum
+  byte** (and appends one on transmit): `41 00` returns four bitmap bytes and
+  the frame ends with the last of them. Whether it checks the checksum before
+  stripping it, and what it does with a bad one, is still unobserved.
+- **With `ISO9141_NO_CHECKSUM` the checksum byte is delivered** as the last
+  data byte. Sixteen Mode 01 requests and one Mode 03 through `libj2534`,
+  application checksums on both sides, all verified, e.g.
+  `ar3 08 00 48 6b 11 43 00 00 00 00 00 00 07` is no stored codes.
+- A numbered `atw3 51 408035` answers `arw3 8 8 408035`: the five-baud reply
+  echoes the number like every other reply.
+- The first START arrives 64–118 ms after `att`, `aro` 30–54 ms after it.
+- A K-line ECU may answer with fewer bytes than the PID defines: module 0x18
+  returns PID 01 as `48 6b 18 41 01 00 0d`, one data byte instead of four.
+
+How the cable marks a received checksum error remains unmeasured.
+
+`tools/car/car_capture.py --kline` records every K-line frame's raw body, and
+`analyse_capture.py` tests both layouts against the recording: in this one the
+timestamp moves only on start and end frames, and data frames begin with a
+K-line header byte.
 
 ---
 
@@ -715,7 +776,8 @@ either driver, across two visits. The cause is unknown.
 
 | Question | What would settle it |
 |---|---|
-| The K-line frame layout (§7.9), the `arw` reply and a successful `ary` | one K-line session recorded with `car_capture.py --kline` |
+| A successful fast-init `ary` | a KWP2000 ECU answering a fast init, recorded with `car_capture.py --kline` |
+| Whether the cable checks a received K-line checksum before stripping it | a frame with a bad checksum, e.g. from a bench simulator |
 | Whether the L line and the jack carry data on channels 7–9 | an L-line ECU or an Innovate device |
 | Whether the firmware drives L on channels 3 and 4 | a scope on pin 15 during a five-baud init |
 | How extended addressing is marked on receive | a capture from an ECU that uses it (§7.2) |

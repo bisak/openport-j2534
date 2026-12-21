@@ -201,3 +201,8 @@ with the id twice and the application discarded it. Every layer passed,
 because the unit fixtures and the simulator came from the same assumption as
 the code. Fixtures now come from recordings, and a real application's rule for
 accepting messages runs in the suite (`s_consumer_rule`).
+
+The K-line frame layout had likewise been assumed to match CAN. Two
+independent sources ([PROTOCOL.md §7.9](PROTOCOL.md)) said it does not; frames
+from an ISO 9141-2 ECU (a 2005 Hyundai Atos Prime, 2026-12-17) confirm the corrected
+layout.

@@ -4,9 +4,9 @@
 everything the cable saw. Recordings like these become the test suite's golden
 traces (`tests/unit/test_golden.c`).
 
-**The project still needs a vehicle that answers on K-line**, or a bench OBD
-simulator that speaks ISO 9141-2 or KWP2000. K-line is implemented but has never
-been confirmed on a car ([PROTOCOL.md §12](PROTOCOL.md)). A session takes about
+**The project still needs a vehicle that answers on KWP2000 (ISO 14230)**, or a
+bench OBD simulator that speaks it. ISO 9141-2 has been confirmed on a car (a
+2005 Hyundai Atos Prime); KWP2000 and fast init have not ([PROTOCOL.md §12](PROTOCOL.md)). A session takes about
 fifteen minutes. If you have such a vehicle, attach the archive to an
 [issue](https://github.com/bisak/openport-j2534/issues).
 
